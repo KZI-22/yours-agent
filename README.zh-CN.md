@@ -63,7 +63,15 @@ npm run auth -- login openai-codex
 
 ## Mac 预览版
 
-在搭载 Apple 芯片的 Mac 上，准备好 Node.js 24+、npm 和 Xcode Command Line Tools，然后运行：
+在搭载 Apple 芯片的 Mac 上，从
+[最新 Release](https://github.com/KZI-22/yours-agent/releases/latest) 下载
+[Yours-0.1.1-arm64.dmg](https://github.com/KZI-22/yours-agent/releases/download/v0.1.1/Yours-0.1.1-arm64.dmg)，
+打开后将 Yours 拖入「应用程序」。桌面版内置运行环境，使用独立的用户数据目录。关闭窗口后，Yours 会留在菜单栏中继续运行。按 `⌘Q` 可完全退出。需要操作网页时，选择「Yours → 安装浏览器组件…」。预览版使用临时签名（ad hoc），尚未通过 Apple 公证：首次打开请右键点击应用选择「打开」，或在系统设置 → 隐私与安全性中允许。
+
+<details>
+<summary>自己构建 Mac 应用</summary>
+
+准备好 Node.js 24+、npm 和 Xcode Command Line Tools，然后运行：
 
 ```bash
 npm ci
@@ -71,7 +79,9 @@ npm --prefix desktop ci
 npm --prefix desktop run build
 ```
 
-打开 `release/` 下的 DMG，将 Yours 拖入「应用程序」。桌面版内置运行环境，使用独立的用户数据目录。关闭窗口后，Yours 会留在菜单栏中继续运行。按 `⌘Q` 可完全退出。需要操作网页时，选择「Yours → 安装浏览器组件…」。预览版使用临时签名（ad hoc），尚未通过 Apple 公证。
+应用和 DMG 会生成到 `release/`。
+
+</details>
 
 ## 隐私与权限
 

@@ -79,7 +79,20 @@ npm run auth -- login openai-codex
 
 ## Mac preview
 
-On **Apple Silicon**, build the app with Node.js 24+, npm and Xcode Command Line Tools:
+On **Apple Silicon**, download
+[Yours-0.1.1-arm64.dmg](https://github.com/KZI-22/yours-agent/releases/download/v0.1.1/Yours-0.1.1-arm64.dmg)
+from the [latest release](https://github.com/KZI-22/yours-agent/releases/latest),
+open it and drag Yours to Applications. The app bundles its runtime and starts
+with a separate profile. Closing the window keeps Yours in the menu bar. Press
+`⌘Q` to quit. For browsing, choose **Yours → 安装浏览器组件…**.
+This preview is ad-hoc signed and has not been notarized by Apple: on first
+launch, right-click the app and choose **Open**, or allow it in System
+Settings → Privacy & Security.
+
+<details>
+<summary>Build the Mac app yourself</summary>
+
+With Node.js 24+, npm and Xcode Command Line Tools:
 
 ```bash
 npm ci
@@ -87,10 +100,9 @@ npm --prefix desktop ci
 npm --prefix desktop run build
 ```
 
-Open the DMG in `release/` and drag Yours to Applications. The app bundles its
-runtime and starts with a separate profile. Closing the window keeps Yours in
-the menu bar. Press `⌘Q` to quit. For browsing, choose **Yours → 安装浏览器组件…**.
-This preview is ad-hoc signed and has not been notarized by Apple.
+The app and DMG are written to `release/`.
+
+</details>
 
 ## Privacy and permissions
 
