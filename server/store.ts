@@ -293,8 +293,8 @@ async function writeIndex(): Promise<void> {
   const entries = [...sessions.values()]
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .map(toIndexEntry);
-  await atomicWriteFile(indexFile(), `${JSON.stringify(entries, null, 2)}\n`);
   indexDirty = false;
+  await atomicWriteFile(indexFile(), `${JSON.stringify(entries, null, 2)}\n`);
 }
 
 async function readSessionFiles(dir: string): Promise<string[]> {
@@ -311,13 +311,16 @@ async function readSessionFiles(dir: string): Promise<string[]> {
 
 /** Persist one dirty session, appending when the in-memory prefix is unchanged. */
 async function persistSession(session: Session, atomic = false): Promise<void> {
+  // A reply can arrive during any await. Only acknowledge the exact prefix we write.
+  const next = persistedFromSession(session, true);
+  const snapshot = { ...session, messages: next.messages, piMessages: next.piMessages };
   const state = persisted.get(session.id);
   const file = sessionFile(session.id);
   let appendable = Boolean(
     !atomic && state?.exists &&
       state.endsWithNewline &&
-      prefixSame(session.messages, state.messages) &&
-      prefixSame(session.piMessages, state.piMessages),
+      prefixSame(snapshot.messages, state.messages) &&
+      prefixSame(snapshot.piMessages, state.piMessages),
   );
   if (appendable) {
     try {
@@ -329,7 +332,7 @@ async function persistSession(session: Session, atomic = false): Promise<void> {
 
   if (appendable) {
     const chunk = sessionLines(
-      session,
+      snapshot,
       state!.messageCount,
       state!.piMessages.length,
       false,
@@ -337,15 +340,15 @@ async function persistSession(session: Session, atomic = false): Promise<void> {
     if (!chunk) return;
     try {
       await fs.appendFile(file, chunk, "utf8");
-      persisted.set(session.id, persistedFromSession(session, true));
+      persisted.set(session.id, next);
       return;
     } catch (error) {
       log.warn(`append to ${file} failed, rewriting: ${(error as Error).message}`);
     }
   }
 
-  await atomicWriteFile(file, sessionLines(session, 0, 0, true));
-  persisted.set(session.id, persistedFromSession(session, true));
+  await atomicWriteFile(file, sessionLines(snapshot, 0, 0, true));
+  persisted.set(session.id, next);
 }
 
 /** Move the old single-file store aside; never delete it. */
@@ -670,7 +673,7 @@ export async function flush(): Promise<boolean> {
 
   // The index describes the JSONL files, so it must not claim data that a
   // failed session write did not reach disk.
-  if (loaded && indexDirty && !failed) {
+  if (loaded && indexDirty && !failed && !dirty.size && !pendingDeletes.size) {
     try {
       await writeIndex();
     } catch (error) {

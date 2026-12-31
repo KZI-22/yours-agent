@@ -18,6 +18,30 @@ function jsonlRecords(file: string): Array<{ t: string; v: unknown }> {
     .map((line) => JSON.parse(line) as { t: string; v: unknown });
 }
 
+test("a reply arriving during a JSONL write is saved on the next flush", async (t) => {
+  const root = tempRoot(t);
+  const store = await import("./store.js");
+  await store.configureStoreForTests(root);
+  await store.loadSessions();
+  const session = store.createSession();
+  store.appendMessage(session, { id: "q", role: "user", content: "Hello", createdAt: 1 });
+  const rename = fs.promises.rename;
+  t.mock.method(fs.promises, "rename", async (...args: Parameters<typeof rename>) => {
+    await rename(...args);
+    if (String(args[1]).endsWith(`session-${session.id}.jsonl`)) {
+      store.appendMessage(session, { id: "a", role: "assistant", content: "Reply", createdAt: 2 });
+      store.setPiMessages(session, [{ role: "assistant", content: "Reply" }]);
+    }
+  });
+  await store.flushNow();
+  await store.flushNow();
+  await store.configureStoreForTests(root);
+  await store.loadSessions();
+  const restored = store.getSession(session.id)!;
+  assert.deepEqual(restored.messages.map(message => message.id), ["q", "a"]);
+  assert.deepEqual(restored.piMessages, [{ role: "assistant", content: "Reply" }]);
+});
+
 test("sessions migrate to per-session JSONL and append only new records", async (t) => {
   const root = tempRoot(t);
   const legacy = [
