@@ -14,7 +14,6 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 test("HTTP SSE preserves thinking on success, stop, error and regenerate without duplicating history", async (t) => {
   const root = process.cwd();
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "yours-thinking-http-"));
-  t.after(() => fs.rm(directory, { recursive: true, force: true }));
   const requests: Record<string, unknown>[] = [];
   const auth: (string | undefined)[] = [];
   let idleReply: "valid" | "invalid" | "hold" = "valid";
@@ -88,7 +87,7 @@ test("HTTP SSE preserves thinking on success, stop, error and regenerate without
       { id: "two", contextWindow: 1_000_000, reasoning: true, thinkingLevel: "low" },
     ],
   }));
-  const child = spawn(process.execPath, [path.join(root, "node_modules/tsx/dist/cli.mjs"), path.join(root, "server/index.ts")], {
+  const child = spawn(process.execPath, ["--import", import.meta.resolve("tsx"), path.join(root, "server/index.ts")], {
     cwd: directory, env: {
       PATH: process.env.PATH, HOME: directory, PORT: String(port),
       YOURS_IDLE_COMPACTION_DELAY_MS: "150", YOURS_CONSOLIDATION: "off", YOURS_FEED: "off",
@@ -98,6 +97,7 @@ test("HTTP SSE preserves thinking on success, stop, error and regenerate without
   child.stdout.on("data", (chunk) => output += chunk);
   child.stderr.on("data", (chunk) => output += chunk);
   t.after(async () => { if (child.exitCode === null) { child.kill("SIGTERM"); await once(child, "exit"); } });
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
   const url = `http://127.0.0.1:${port}`;
   let ready = false;
   for (let attempt = 0; attempt < 100; attempt++) {

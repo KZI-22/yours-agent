@@ -21,7 +21,7 @@ test("credentials persist privately and list only non-secret metadata", async (t
   const next = new FileCredentialStore(store.file);
   assert.equal((await next.read("openai"))?.type, "api_key");
   assert.deepEqual(await next.list(), [{ providerId: "openai", type: "api_key" }]);
-  assert.equal((await fs.stat(store.file)).mode & 0o777, 0o600);
+  if (process.platform !== "win32") assert.equal((await fs.stat(store.file)).mode & 0o777, 0o600);
   await next.modify("openai", async () => undefined);
   assert.deepEqual(await next.read("openai"), { type: "api_key", key: "never-print-this-key" });
   await next.delete("openai");

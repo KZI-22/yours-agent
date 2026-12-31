@@ -159,13 +159,15 @@ test("send_file only sends non-sensitive regular workspace files, once per reply
   const tool = createSendFileTool(sent, workspace);
   const send = (file: string) => tool.execute("call", { path: file });
   fs.writeFileSync(path.join(root, "outside"), "private");
-  fs.symlinkSync(path.join(root, "outside"), path.join(workspace, "link"));
+  if (process.platform === "win32") fs.symlinkSync(root, path.join(workspace, "link"), "junction");
+  else fs.symlinkSync(path.join(root, "outside"), path.join(workspace, "link"));
   fs.writeFileSync(path.join(workspace, ".env"), "private");
   fs.mkdirSync(path.join(workspace, ".data"));
   fs.writeFileSync(path.join(workspace, ".data", "history"), "private");
   fs.writeFileSync(path.join(workspace, "large"), "");
   fs.truncateSync(path.join(workspace, "large"), 26 * 1024 * 1024);
-  for (const file of ["../outside", "link", ".env", ".data/history", ".", "large"]) {
+  const linked = process.platform === "win32" ? "link/outside" : "link";
+  for (const file of ["../outside", linked, ".env", ".data/history", ".", "large"]) {
     await assert.rejects(send(file));
   }
   assert.equal(sent.size, 0);

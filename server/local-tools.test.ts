@@ -47,7 +47,7 @@ test("resolveWorkspacePath refuses symlinks that escape the workspace", (t) => {
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), "yours-outside-"));
   t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
   fs.writeFileSync(path.join(outside, "secret.txt"), "secret");
-  fs.symlinkSync(outside, path.join(root, "link"));
+  fs.symlinkSync(outside, path.join(root, "link"), "junction");
   assert.throws(() => resolveWorkspacePath("link/secret.txt", root), /超出工作区/);
   assert.throws(() => resolveWorkspacePath("link", root), /超出工作区/);
 });

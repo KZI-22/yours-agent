@@ -1,3 +1,4 @@
+import { testDatabase } from "./testing/background.js";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -10,7 +11,6 @@ import { createAfterthoughtScheduler } from "./afterthought-scheduler.js";
 import { reviewPlan } from "./afterthought-schedule.js";
 import { afterthoughtWeb } from "./afterthought-web.js";
 import { createYoursDelivery } from "./background/yours-delivery.js";
-import { BackgroundStore } from "./background/store.js";
 import { sessionMemory, releaseSessionMemory } from "./memory.js";
 import { buildRuntime } from "./runtime.js";
 import { appendMessage, configureStoreForTests, createSession, deleteSession, flushNow, loadSessions, type Session } from "./store.js";
@@ -21,9 +21,9 @@ async function fixture(t: TestContext) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "yours-review-"));
   await configureStoreForTests(root);
   await loadSessions();
+  const openStore = testDatabase(t, root);
   t.after(async () => { await flushNow(); await fs.rm(root, { recursive: true, force: true }); });
-  const file = path.join(root, "background.sqlite");
-  const store = new BackgroundStore(file);
+  const store = openStore();
   const faux = fauxProvider({ tokensPerSecond: 5000 });
   const models = createModels();
   models.setProvider(faux.provider);
@@ -31,7 +31,7 @@ async function fixture(t: TestContext) {
     models, model: faux.getModel() };
   let time = 0;
   const options = { enabled: true, getRuntime: () => runtime, busy: () => false, now: () => time, idleMs: 300_000, times: [] as number[] };
-  return { root, file, store, options, session: createSession(), faux, runtime, advance: (ms = 300_000) => { time += ms; } };
+  return { root, openStore, store, options, session: createSession(), faux, runtime, advance: (ms = 300_000) => { time += ms; } };
 }
 
 function turn(session: Session, id: string) {
@@ -40,7 +40,7 @@ function turn(session: Session, id: string) {
 }
 
 test("completed turns debounce across restart; notifications are not activity; quiet consumes only the pending segment", async t => {
-  const { store, file, options, session, advance } = await fixture(t);
+  const { store, openStore, options, session, advance } = await fixture(t);
   const seen: string[][] = [];
   const review = async (_runtime: unknown, input: ReviewInput) => {
     if (input.trigger === "scheduled") assert.fail("Expected idle review");
@@ -58,7 +58,7 @@ test("completed turns debounce across restart; notifications are not activity; q
   appendMessage(session, { id: "event", role: "assistant", content: "notice", eventReplyTo: "hook:1", createdAt: 3 });
   first.onTurnCompleted(session);
   await first.stop();
-  const restored = new BackgroundStore(file);
+  const restored = openStore();
   const scheduler = createAfterthoughtScheduler(restored, { ...options, review });
   advance(299_999);
   await scheduler.runOnce();
@@ -67,7 +67,7 @@ test("completed turns debounce across restart; notifications are not activity; q
   await Promise.all([scheduler.runOnce(), scheduler.runOnce()]);
   assert.deepEqual(seen, [["u1", "a1", "u2", "a2"]]);
   assert.equal(restored.snapshot.messages.length, 0);
-  assert.equal(new BackgroundStore(file).snapshot.reviews.length, 0);
+  assert.equal(openStore().snapshot.reviews.length, 0);
   turn(session, "3");
   scheduler.onTurnCompleted(session);
   advance();
@@ -225,7 +225,7 @@ test("public research rejects sensitive searches and unlisted destinations and e
 });
 
 test("a busy session does not block another review; stopping retains unfinished work for restart", async t => {
-  const { store, file, session, options, advance } = await fixture(t);
+  const { store, openStore, session, options, advance } = await fixture(t);
   const other = createSession();
   let started!: () => void;
   const ready = new Promise<void>(resolve => { started = resolve; });
@@ -248,7 +248,7 @@ test("a busy session does not block another review; stopping retains unfinished 
   await scheduler.stop();
   await run;
   assert.equal(reviewing, other.id);
-  const restored = new BackgroundStore(file);
+  const restored = openStore();
   assert.equal(restored.snapshot.messages.length, 0);
   assert.equal(restored.snapshot.reviews.length, 2);
   const resumed = createAfterthoughtScheduler(restored, { ...options, review: async () => ({ outcome: "quiet" }) });
@@ -274,7 +274,7 @@ test("daily slots use local calendar time, catch up briefly, and never replay ol
 });
 
 test("one global check per slot without new messages, including quiet and failed runs across restart", async t => {
-  const { options, session, file, store } = await fixture(t);
+  const { options, session, openStore, store } = await fixture(t);
   let at = local(8, 29), busy = false;
   const slots: string[] = [];
   const config = { ...options, times: dailyTimes, now: () => at, busy: () => busy,
@@ -296,10 +296,10 @@ test("one global check per slot without new messages, including quiet and failed
   await Promise.all([morning.runOnce(), morning.runOnce()]);
   assert.equal(morning.status().schedule.lastSlot, "2026-12-29 08:30");
   await morning.stop();
-  const resumed = createAfterthoughtScheduler(new BackgroundStore(file), config);
+  const resumed = createAfterthoughtScheduler(openStore(), config);
   for (at of [local(8, 35), local(12, 30), local(12, 31), local(20, 30), local(8, 30, 30)]) await resumed.runOnce();
   assert.deepEqual(slots, ["2026-12-29 08:30", "2026-12-29 12:30", "2026-12-29 20:30", "2026-12-30 08:30"]);
-  assert.equal(new BackgroundStore(file).snapshot.messages.length, 0);
+  assert.equal(openStore().snapshot.messages.length, 0);
 });
 
 test("scheduled Agent selects the relevant supplied chat, suppresses repeats, and leaves idle segments intact", async t => {

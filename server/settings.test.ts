@@ -146,7 +146,7 @@ test("stored keys are private, readable without lock, and masked", async () => {
   assert.equal(await readKey(CUSTOM_PROVIDER_ID, store), "relay-key");
 
   const mode = (await fs.stat(authFile)).mode & 0o777;
-  assert.equal(mode, 0o600);
+  if (process.platform !== "win32") assert.equal(mode, 0o600);
 });
 
 test("settings round-trip through a private file and reject malformed JSON", async () => {
@@ -157,7 +157,7 @@ test("settings round-trip through a private file and reject malformed JSON", asy
   const settings = validateSettings({ provider: "deepseek", model: "deepseek-flash" }, known);
   await writeSettings(settings, file);
   assert.equal(readSettingsSync(file)?.model, "deepseek-flash");
-  assert.equal((await fs.stat(file)).mode & 0o777, 0o600);
+  if (process.platform !== "win32") assert.equal((await fs.stat(file)).mode & 0o777, 0o600);
 
   await fs.writeFile(file, "{not json", "utf8");
   assert.throws(() => readSettingsSync(file), /JSON/);

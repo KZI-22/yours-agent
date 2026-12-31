@@ -146,7 +146,7 @@ test("scanSkills follows symlinked skill directories", (t) => {
     path.join(source, "SKILL.md"),
     "---\nname: linked\ndescription: Linked skill.\n---\n\nlinked body\n",
   );
-  fs.symlinkSync(source, path.join(root, "linked"));
+  fs.symlinkSync(source, path.join(root, "linked"), "junction");
 
   const scan = scanSkills(root);
   assert.deepEqual(scan.skills.map((skill) => skill.name), ["linked"]);
@@ -204,7 +204,7 @@ test("viewSkill rejects paths that escape the skill directory", (t) => {
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), "yours-skill-outside-"));
   t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
   fs.writeFileSync(path.join(outside, "secret.txt"), "secret");
-  fs.symlinkSync(outside, path.join(directory, "link"));
+  fs.symlinkSync(outside, path.join(directory, "link"), "junction");
 
   assert.throws(() => resolveSkillPath(directory, "../secret.txt"), /超出技能目录/);
   assert.throws(() => resolveSkillPath(directory, path.join(outside, "secret.txt")), /超出技能目录/);

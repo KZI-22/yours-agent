@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import ipaddr from "ipaddr.js";
 import type { HookDefinition } from "./store.js";
+import { bashPath, killShellTree } from "../shell.js";
 
 const MAX_SOURCE_BYTES = 512 * 1024;
 const MAX_OUTPUT_BYTES = 32 * 1024;
@@ -66,8 +67,9 @@ export function fetchPublicSource(input: string, signal: AbortSignal): Promise<B
 function bash(script: string, cwd: string, signal: AbortSignal): Promise<{ stdout: string; stderr: string }> {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
-    const child = spawn("/bin/bash", ["--noprofile", "--norc", script], {
-      cwd, detached: true, stdio: ["ignore", "pipe", "pipe"],
+    if (!bashPath) throw new Error("Watches require Git Bash. Install Git for Windows and restart Yours.");
+    const child = spawn(bashPath, ["--noprofile", "--norc", script], {
+      cwd, detached: process.platform !== "win32", windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
     });
     const stdout: Buffer[] = [], stderr: Buffer[] = [];
     let bytes = 0;
@@ -76,8 +78,7 @@ function bash(script: string, cwd: string, signal: AbortSignal): Promise<{ stdou
     const stopGroup = () => {
       if (groupStopped || child.pid === undefined) return;
       groupStopped = true;
-      try { process.kill(-child.pid, "SIGKILL"); }
-      catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") child.kill("SIGKILL"); }
+      killShellTree(child);
     };
     const stop = (error: unknown) => {
       failure ??= error;

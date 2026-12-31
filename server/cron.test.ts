@@ -1,3 +1,4 @@
+import { testDatabase } from "./testing/background.js";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -6,19 +7,17 @@ import test from "node:test";
 import { CronService } from "./background/cron.js";
 import { createCronTools } from "./background/cron-tools.js";
 import { cronWorkerTools } from "./background/cron-worker.js";
-import { BackgroundStore } from "./background/store.js";
 
 async function fixture(t: test.TestContext) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "yours-cron-"));
+  const openStore = testDatabase(t, root);
   t.after(() => fs.rm(root, { recursive: true, force: true }));
-  const file = path.join(root, "background.sqlite");
-  const store = new BackgroundStore(file);
-  t.after(() => store.close());
-  return { file, store };
+  const store = openStore();
+  return { openStore, store };
 }
 
 test("cron persists a future task and reports it once", async (t) => {
-  const { file, store } = await fixture(t);
+  const { openStore, store } = await fixture(t);
   let now = 1_000_000;
   const service = new CronService(store, () => now);
   const task = service.add({ at: new Date(now + 60_000).toISOString(), task: "Do the thing", title: "Thing" }, "session-1");
@@ -33,7 +32,7 @@ test("cron persists a future task and reports it once", async (t) => {
   assert.equal(store.snapshot.cronTasks[0].status, "reported");
   assert.equal(store.snapshot.messages[0].id, `cron:${task.id}`);
   assert.equal(service.runs(task.id)[0].id, task.id);
-  assert.equal(new BackgroundStore(file).snapshot.cronTasks[0].status, "reported");
+  assert.equal(openStore().snapshot.cronTasks[0].status, "reported");
 });
 
 const report = { outcome: "report", title: "News", body: "Today's news" } as const;
@@ -143,12 +142,12 @@ test("cron retries failures and can cancel a pending task", async (t) => {
 });
 
 test("only scheduler startup recovers interrupted attempts; the exhausted head cannot block a later task", async t => {
-  const { store, file } = await fixture(t);
+  const { store, openStore } = await fixture(t);
   const base = { sessionId: "chat", task: "Check", createdAt: 0, status: "running" as const };
   store.saveCron({ ...base, id: "first", at: 1, attempts: 3 });
   store.saveCron({ ...base, id: "second", at: 2, attempts: 1 });
   store.close();
-  const restored = new BackgroundStore(file);
+  const restored = openStore();
   assert.equal(restored.getCron("second")?.status, "running");
   const service = new CronService(restored, () => 3);
   const calls: string[] = [];

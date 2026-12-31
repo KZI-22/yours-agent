@@ -18,6 +18,7 @@ import type { ToolPolicy } from "./tool-permissions.js";
 import { num, obj, opt, str } from "@earendil-works/pi-schema";
 
 import { DATA_DIR, WORKSPACE_DIR } from "./env.js";
+import { bashPath, killShellTree } from "./shell.js";
 
 export const BASH_MAX_LINES = 2000;
 export const BASH_MAX_BYTES = 50 * 1024;
@@ -39,20 +40,10 @@ function shellEnv(): NodeJS.ProcessEnv {
 }
 
 function shellConfig(command: string): { file: string; args: string[] } {
-  if (process.platform === "win32") {
+  if (!bashPath) {
     return { file: process.env.ComSpec || "cmd.exe", args: ["/d", "/s", "/c", command] };
   }
-  return { file: "/bin/bash", args: ["-lc", command] };
-}
-
-function killTree(child: ChildProcess): void {
-  if (!child.pid) return;
-  try {
-    if (process.platform === "win32") child.kill("SIGKILL");
-    else process.kill(-child.pid, "SIGKILL");
-  } catch {
-    // The process may have exited between the check and the signal.
-  }
+  return { file: bashPath, args: [process.platform === "win32" ? "-c" : "-lc", command] };
 }
 
 function delay(ms: number): Promise<void> {
@@ -216,12 +207,12 @@ export async function runBashCommand(
   const timer = timeoutMs
     ? setTimeout(() => {
         timedOut = true;
-        killTree(child);
+        killShellTree(child);
       }, timeoutMs)
     : undefined;
   const onAbort = () => {
     aborted = true;
-    killTree(child);
+    killShellTree(child);
   };
   options.signal?.addEventListener("abort", onAbort, { once: true });
 
@@ -291,7 +282,7 @@ export const bashTool: AgentTool<typeof bashParameters> & ToolPolicy = {
   permission: "ask",
   name: "bash",
   label: "bash",
-  description: `Execute a bash command in the workspace. Returns stdout and stderr. Output is truncated to the last ${BASH_MAX_LINES} lines or ${BASH_MAX_BYTES / 1024}KB (whichever comes first); full output is saved locally. Optionally provide a timeout in seconds. The command runs with the user's permissions and is not sandboxed; prefer read/write/edit for file changes.`,
+  description: `Execute a ${bashPath ? "bash" : "Windows cmd.exe"} command in the workspace. Returns stdout and stderr. Output is truncated to the last ${BASH_MAX_LINES} lines or ${BASH_MAX_BYTES / 1024}KB (whichever comes first); full output is saved locally. Optionally provide a timeout in seconds. The command runs with the user's permissions and is not sandboxed; prefer read/write/edit for file changes.`,
   parameters: bashParameters,
   executionMode: "sequential",
   execute: async (_toolCallId, params, signal) => {

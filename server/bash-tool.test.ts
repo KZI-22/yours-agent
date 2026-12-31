@@ -14,11 +14,12 @@ function workspace(t: { after: (fn: () => void) => void }): string {
 
 test("runBashCommand runs in the workspace and returns combined output", async (t) => {
   const root = workspace(t);
-  const result = await runBashCommand({ command: "printf 'hello\\n'; echo err >&2; pwd" }, { cwd: root });
+  const pwd = process.platform === "win32" ? "pwd -W" : "pwd";
+  const result = await runBashCommand({ command: `printf 'hello\\n'; echo err >&2; ${pwd}` }, { cwd: root });
   assert.equal(result.exitCode, 0);
   assert.match(result.output, /hello/);
   assert.match(result.output, /err/);
-  assert.ok(result.output.includes(fs.realpathSync(root)));
+  assert.ok(result.output.includes(fs.realpathSync(root).split(path.sep).join("/")));
   assert.equal(result.truncated, false);
   assert.equal(result.savedPath, null);
 });

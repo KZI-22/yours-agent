@@ -1,3 +1,4 @@
+import { testDatabase } from "./testing/background.js";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -8,7 +9,7 @@ import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-work
 import { adoptRuntime, getRuntime, runChat } from "./agent.js";
 import { createYoursDelivery } from "./background/yours-delivery.js";
 import { canSilence, eventInput } from "./background/event-turn.js";
-import { YOURS_CHAT_CHANNEL, BackgroundStore, type MessageEvent } from "./background/store.js";
+import { YOURS_CHAT_CHANNEL, type BackgroundStore, type MessageEvent } from "./background/store.js";
 import { completedMessages, pendingTurnsForSession } from "./consolidation.js";
 import { buildRuntime } from "./runtime.js";
 import { appendMessage, configureStoreForTests, createSession, deleteSession, flushNow, getSession, loadSessions, setPiMessages } from "./store.js";
@@ -19,13 +20,13 @@ async function fixture(t: TestContext) {
   const oldRuntime = getRuntime();
   await configureStoreForTests(root);
   await loadSessions();
+  const openStore = testDatabase(t, root);
   t.after(async () => {
     await flushNow();
     adoptRuntime(null, oldRuntime);
     await fs.rm(root, { recursive: true, force: true });
   });
-  const file = path.join(root, "background.sqlite");
-  return { root, file, store: new BackgroundStore(file) };
+  return { root, openStore, store: openStore() };
 }
 
 function report(store: BackgroundStore, sessionId: string, id = "event-one") {
@@ -46,7 +47,7 @@ function fakeModel() {
 }
 
 test("a real Yours Agent gets a wrapped report with only silent available and can still send an assistant reply", async (t) => {
-  const { root, file, store } = await fixture(t);
+  const { root, openStore, store } = await fixture(t);
   const session = createSession();
   const history = "Please alert me below $150.";
   appendMessage(session, { role: "user", id: "origin", content: history, createdAt: 1 });
@@ -93,7 +94,7 @@ test("a real Yours Agent gets a wrapped report with only silent available and ca
   await flushNow();
   await configureStoreForTests(root);
   await loadSessions();
-  const resumed = new BackgroundStore(file);
+  const resumed = openStore();
   await createYoursDelivery(resumed, { active, available: () => false, generate }).runOnce();
   assert.equal(generate.mock.callCount(), 1);
   assert.equal(getSession(session.id)?.messages.filter((message) => message.eventReplyTo).length, 1);

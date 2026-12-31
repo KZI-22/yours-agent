@@ -140,9 +140,9 @@ test("the default board derives a theme from context before searching", () => {
   assert.match(prompt, /call hot_board at least once/);
   assert.match(prompt, /last 7 days/);
   assert.match(prompt, /Context files \(read them with the read tool/);
-  assert.ok(prompt.includes("- memory.md: /unused/memory.md"));
-  assert.ok(prompt.includes("- taste.md: /unused/taste.md"));
-  assert.ok(prompt.includes("- interest_user.md: /unused/interest_user.md"));
+  assert.ok(prompt.includes(`- memory.md: ${path.join("/unused", "memory.md")}`));
+  assert.ok(prompt.includes(`- taste.md: ${path.join("/unused", "taste.md")}`));
+  assert.ok(prompt.includes(`- interest_user.md: ${path.join("/unused", "interest_user.md")}`));
   assert.match(prompt, /interest_user\.md records topics/);
   assert.match(prompt, /This board:\n- \(none\)/);
   // Custom boards see coverage, not personal context files.
