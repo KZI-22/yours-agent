@@ -70,11 +70,15 @@ export function browserCli(directory: string): BrowserController {
       "--no-auto-connect", "--headed", "false");
     let output: string;
     try {
-      const executable = process.argv.includes("--yours-desktop") ? path.join(import.meta.dirname, "../bin/agent-browser") : "agent-browser";
+      const executable = process.argv.includes("--yours-desktop")
+        ? path.join(import.meta.dirname, "../bin", process.platform === "win32" ? "agent-browser.exe" : "agent-browser")
+        : "agent-browser";
       const result = await run(executable, [...flags, ...args], {
         cwd: root, signal, timeout: 35_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true,
         // In particular, do not inherit CDP, auto-connect, provider, extension or restore settings.
         env: { HOME: os.homedir(), PATH: [localBin, process.env.PATH].join(path.delimiter),
+          ...(process.platform === "win32" && { USERPROFILE: os.homedir(), APPDATA: process.env.APPDATA,
+            LOCALAPPDATA: process.env.LOCALAPPDATA, TEMP: os.tmpdir(), TMP: os.tmpdir() }),
           LANG: process.env.LANG, TMPDIR: process.env.TMPDIR, AGENT_BROWSER_DOWNLOAD_PATH: downloads,
           AGENT_BROWSER_STREAM_QUALITY: "94", AGENT_BROWSER_STREAM_MAX_WIDTH: "3840",
           AGENT_BROWSER_STREAM_MAX_HEIGHT: "2400" },

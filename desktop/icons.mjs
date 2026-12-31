@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { Data } from "resedit";
 
 const source = fs.readFileSync(new URL("../public/yours.svg", import.meta.url), "utf8");
 const outline = source.match(/<path [^>]+\/>/)[0];
@@ -29,11 +30,26 @@ export function appIcon(mac) {
   <g transform="${transform}">${pathFor(paper)}</g>`);
 }
 
-export function png(data, size, file) {
+function raster(data, size) {
   // Rasterize near 2K before downsampling, including the 16 px favicon.
   const width = Number(data.match(/viewBox="0 0 (\d+)/)[1]);
   const density = Math.ceil(72 * 2048 / width);
-  return sharp(Buffer.from(data), { density }).resize(size).png().toFile(file);
+  return sharp(Buffer.from(data), { density }).resize(size).png();
+}
+
+export function png(data, size, file) {
+  return raster(data, size).toFile(file);
+}
+
+export async function renderWindowsIcon(dir) {
+  const icon = new Data.IconFile();
+  for (const size of [16, 20, 24, 32, 40, 48, 64, 128, 256]) {
+    const image = await raster(appIcon(false), size).toBuffer();
+    icon.icons.push({ data: Data.RawIconItem.from(image, size, size, 32) });
+  }
+  const file = path.join(dir, "Yours.ico");
+  fs.writeFileSync(file, Buffer.from(icon.generate()));
+  return file;
 }
 
 export async function renderIcons(dir, trayDir) {

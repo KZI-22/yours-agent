@@ -8,7 +8,17 @@ let quitting = false;
 const home = app.getPath("userData");
 const workspace = path.join(home, "Workspace");
 const portFile = path.join(home, "runtime-port");
-const cli = path.join(__dirname, "bin", "agent-browser");
+const windows = process.platform === "win32";
+if (windows) app.setAppUserModelId("app.yours.personal");
+const cli = path.join(__dirname, "bin", windows ? "agent-browser.exe" : "agent-browser");
+
+function systemEnv() {
+  if (!windows) return { PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" };
+  // Keep Windows profile and tool discovery working without inheriting API keys.
+  const names = ["SystemRoot", "WINDIR", "ComSpec", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
+    "ProgramFiles", "ProgramData", "TEMP", "TMP", "PATH", "PATHEXT", "USERNAME", "USERDOMAIN"];
+  return Object.fromEntries(names.filter(name => process.env[name]).map(name => [name, process.env[name]]));
+}
 
 function show() {
   if (!window) return;
@@ -22,16 +32,16 @@ function start() {
   const port = fs.existsSync(portFile) ? Number(fs.readFileSync(portFile, "utf8")) : 0;
   const env = {
     HOME: app.getPath("home"), TMPDIR: app.getPath("temp"), LANG: process.env.LANG || "en_US.UTF-8",
-    PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    ...systemEnv(),
     ELECTRON_RUN_AS_NODE: "1", NODE_ENV: "production", YOURS_WORKSPACE: workspace,
     YOURS_SKILLS_DIR: path.join(__dirname, "skills"), YOURS_FEED_SKILLS_DIR: path.join(__dirname, "feed-skills"),
     PORT: String(Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : 0),
   };
   return new Promise((resolve, reject) => {
     server = fork(path.join(__dirname, "server/index.js"), ["--yours-desktop"], {
-      cwd: home, env, execArgv: [], stdio: ["ignore", "inherit", "inherit", "ipc"],
+      cwd: home, env, windowsHide: true, execArgv: [], stdio: ["ignore", "inherit", "inherit", "ipc"],
     });
-    const timer = setTimeout(() => reject(new Error("Yours 服务启动超时")), 30000);
+    const timer = setTimeout(() => reject(new Error("Yours 服务启动超时")), windows ? 90000 : 30000);
     server.once("error", reject);
     server.once("message", data => {
       clearTimeout(timer);
@@ -56,7 +66,7 @@ function menus() {
   const quit = { label: "退出 Yours", role: "quit" };
   const install = { label: "安装浏览器组件…", click: item => {
     item.enabled = false;
-    execFile(cli, ["install"], { timeout: 600000, cwd: home }, error => {
+    execFile(cli, ["install"], { timeout: 600000, cwd: home, windowsHide: true }, error => {
       item.enabled = true;
       dialog.showMessageBox({ type: error ? "error" : "info", message: error ? "浏览器安装失败，请检查网络后重试。" : "浏览器组件已就绪。" });
     });
@@ -65,13 +75,14 @@ function menus() {
     { label: "Yours", submenu: [{ role: "about" }, { type: "separator" }, folder, install,
       { label: "登录时打开", type: "checkbox", checked: app.getLoginItemSettings().openAtLogin,
         click: item => app.setLoginItemSettings({ openAtLogin: item.checked }) },
-      { type: "separator" }, { role: "hide" }, quit] },
+      { type: "separator" }, windows ? { label: "隐藏到托盘", click: () => window.hide() } : { role: "hide" }, quit] },
     { label: "编辑", role: "editMenu" }, { label: "显示", submenu: [{ role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { role: "togglefullscreen" }] },
     { label: "窗口", submenu: [open, { role: "minimize" }, { role: "close" }] },
   ]));
-  const image = nativeImage.createFromPath(path.join(__dirname, "tray.png"));
-  image.setTemplateImage(true);
+  const image = nativeImage.createFromPath(path.join(__dirname, windows ? "Yours.ico" : "tray.png"));
+  if (!windows) image.setTemplateImage(true);
   tray = new Tray(image);
+  if (windows) tray.on("click", show);
   tray.setToolTip("Yours");
   tray.setContextMenu(Menu.buildFromTemplate([open, folder, { type: "separator" }, quit]));
 }
@@ -91,6 +102,7 @@ async function launch() {
       details.mediaTypes?.every(type => type === "audio") && new URL(contents.getURL()).origin === url);
   });
   window = new BrowserWindow({ width: 1250, height: 820, minWidth: 720, minHeight: 520, show: false,
+    icon: windows ? path.join(__dirname, "Yours.ico") : undefined,
     title: "Yours", webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false } });
   window.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:\/\//i.test(target) && new URL(target).origin !== url) void shell.openExternal(target);
@@ -110,11 +122,12 @@ else {
   app.on("second-instance", show);
   app.on("activate", show);
   app.on("before-quit", event => {
-    if (!server) return;
+    if (!server) { quitting = true; return; }
     event.preventDefault();
     if (quitting) return;
     quitting = true;
-    server.kill("SIGTERM");
+    // Windows terminates immediately on SIGTERM. IPC disconnect runs the server's flush/close path.
+    if (server.connected) server.disconnect();
     setTimeout(() => server?.kill("SIGKILL"), 8000).unref();
   });
   app.whenReady().then(launch).catch(error => {

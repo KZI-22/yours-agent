@@ -3,11 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "npm --prefix .. run build && node build.mjs"
+    "build": "npm --prefix .. run build && node build.mjs",
+    "smoke:win": "node smoke-win.mjs"
+  },
+  "optionalDependencies": {
+    "@agent-browser/cli-darwin-arm64": "0.45.0",
+    "@agent-browser/cli-win32-x64-msvc": "0.45.0"
   },
   "devDependencies": {
-    "@agent-browser/cli-darwin-arm64": "0.45.0",
     "@electron/packager": "20.3.1",
-    "electron": "45.8.3"
+    "electron": "45.8.3",
+    "resedit": "2.0.3",
+    "playwright-core": "1.66.1"
   }
 }

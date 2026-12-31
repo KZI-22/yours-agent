@@ -11,7 +11,7 @@
 <p align="center">
   <a href="#architecture">Architecture</a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="#mac-preview">Mac preview</a> ·
+  <a href="#desktop-preview">Desktop preview</a> ·
   <a href="#privacy-and-permissions">Privacy</a> ·
   <a href="#verification">Verification</a>
 </p>
@@ -77,11 +77,17 @@ npm run auth -- login openai-codex
 
 </details>
 
-## Mac preview
+## Desktop preview
+
+**Windows x64.** Build the ZIP below, extract the entire folder, then open
+`Yours.exe`. This preview is unsigned. Closing the window keeps Yours running
+in the system tray. Click its icon to reopen, or right-click and choose **退出
+Yours** to quit. For browsing, choose **Yours → 安装浏览器组件…**. Scripted
+watches require Git for Windows. Python feed scripts require Python 3 on PATH.
 
 On **Apple Silicon**, download
 [Yours-0.1.1-arm64.dmg](https://github.com/KZI-22/yours-agent/releases/download/v0.1.1/Yours-0.1.1-arm64.dmg)
-from the [latest release](https://github.com/KZI-22/yours-agent/releases/latest),
+from the [Mac preview](https://github.com/KZI-22/yours-agent/releases/tag/v0.1.1),
 open it and drag Yours to Applications. The app bundles its runtime and starts
 with a separate profile. Closing the window keeps Yours in the menu bar. Press
 `⌘Q` to quit. For browsing, choose **Yours → 安装浏览器组件…**.
@@ -90,9 +96,10 @@ launch, right-click the app and choose **Open**, or allow it in System
 Settings → Privacy & Security.
 
 <details>
-<summary>Build the Mac app yourself</summary>
+<summary>Build the desktop app yourself</summary>
 
-With Node.js 24+, npm and Xcode Command Line Tools:
+Use Node.js 24+, npm and Git on the target platform. On Mac, also install
+Xcode Command Line Tools. On Windows, use the built-in `tar.exe`.
 
 ```bash
 npm ci
@@ -100,7 +107,8 @@ npm --prefix desktop ci
 npm --prefix desktop run build
 ```
 
-The app and DMG are written to `release/`.
+Look in `release/` for the app and its Windows ZIP or Mac DMG. On Windows,
+run `npm --prefix desktop run smoke:win` to check the packaged app.
 
 </details>
 

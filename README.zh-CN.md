@@ -11,7 +11,7 @@
 <p align="center">
   <a href="#系统架构">系统架构</a> ·
   <a href="#快速开始">快速开始</a> ·
-  <a href="#mac-预览版">Mac 预览版</a> ·
+  <a href="#桌面预览版">桌面预览版</a> ·
   <a href="#隐私与权限">隐私与权限</a> ·
   <a href="#验证">验证</a>
 </p>
@@ -61,17 +61,19 @@ npm run auth -- login openai-codex
 
 </details>
 
-## Mac 预览版
+## 桌面预览版
+
+**Windows x64** 按下方步骤构建 ZIP，完整解压后双击 `Yours.exe`。预览版尚未签名。关闭窗口后应用会留在系统托盘，单击图标可恢复窗口，右键选择「退出 Yours」可完全退出。需要操作网页时，选择「Yours → 安装浏览器组件…」。脚本监控需要 Git for Windows，运行信息流中的 Python 脚本需要将 Python 3 加入 PATH。
 
 在搭载 Apple 芯片的 Mac 上，从
-[最新 Release](https://github.com/KZI-22/yours-agent/releases/latest) 下载
+[Mac 预览版](https://github.com/KZI-22/yours-agent/releases/tag/v0.1.1) 下载
 [Yours-0.1.1-arm64.dmg](https://github.com/KZI-22/yours-agent/releases/download/v0.1.1/Yours-0.1.1-arm64.dmg)，
 打开后将 Yours 拖入「应用程序」。桌面版内置运行环境，使用独立的用户数据目录。关闭窗口后，Yours 会留在菜单栏中继续运行。按 `⌘Q` 可完全退出。需要操作网页时，选择「Yours → 安装浏览器组件…」。预览版使用临时签名（ad hoc），尚未通过 Apple 公证：首次打开请右键点击应用选择「打开」，或在系统设置 → 隐私与安全性中允许。
 
 <details>
-<summary>自己构建 Mac 应用</summary>
+<summary>自己构建桌面应用</summary>
 
-准备好 Node.js 24+、npm 和 Xcode Command Line Tools，然后运行：
+在目标平台准备好 Node.js 24+、npm 和 Git。Mac 还需要 Xcode Command Line Tools，Windows 使用系统自带的 `tar.exe`。
 
 ```bash
 npm ci
@@ -79,7 +81,7 @@ npm --prefix desktop ci
 npm --prefix desktop run build
 ```
 
-应用和 DMG 会生成到 `release/`。
+应用和 Windows ZIP 或 Mac DMG 会生成到 `release/`。在 Windows 上可运行 `npm --prefix desktop run smoke:win` 验证打包后的应用。
 
 </details>
 
