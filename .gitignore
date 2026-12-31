@@ -1,0 +1,23 @@
+node_modules
+dist
+.data
+.env
+.env.local
+*.log
+*.png
+!/assets/yours-architecture.png
+!feed-skills/last30days-cn/scripts/lib/hot_board_cat.png
+/mcp/
+.DS_Store
+.claude/settings.local.json
+reports/
+/release/
+/docs/
+/design/
+
+# Personal agent instructions
+/AGENTS.md
+/CLAUDE.md
+
+# Scratch files
+/tmp/
