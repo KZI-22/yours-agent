@@ -79,21 +79,22 @@ npm run auth -- login openai-codex
 
 ## Desktop preview
 
-**Windows x64.** Build the ZIP below, extract the entire folder, then open
-`Yours.exe`. This preview is unsigned. Closing the window keeps Yours running
-in the system tray. Click its icon to reopen, or right-click and choose **退出
-Yours** to quit. For browsing, choose **Yours → 安装浏览器组件…**. Scripted
-watches require Git for Windows. Python feed scripts require Python 3 on PATH.
+| Platform | [v0.1.1 downloads](https://github.com/KZI-22/yours-agent/releases/tag/v0.1.1) | Get started |
+| --- | --- | --- |
+| Windows x64 | [Yours-0.1.1-win32-x64.zip](https://github.com/KZI-22/yours-agent/releases/download/v0.1.1/Yours-0.1.1-win32-x64.zip) | Extract the entire ZIP and open `Yours.exe`. |
+| macOS on Apple Silicon | [Yours-0.1.1-arm64.dmg](https://github.com/KZI-22/yours-agent/releases/download/v0.1.1/Yours-0.1.1-arm64.dmg) | Open the DMG and drag Yours to Applications. |
 
-On **Apple Silicon**, download
-[Yours-0.1.1-arm64.dmg](https://github.com/KZI-22/yours-agent/releases/download/v0.1.1/Yours-0.1.1-arm64.dmg)
-from the [Mac preview](https://github.com/KZI-22/yours-agent/releases/tag/v0.1.1),
-open it and drag Yours to Applications. The app bundles its runtime and starts
-with a separate profile. Closing the window keeps Yours in the menu bar. Press
-`⌘Q` to quit. For browsing, choose **Yours → 安装浏览器组件…**.
-This preview is ad-hoc signed and has not been notarized by Apple: on first
-launch, right-click the app and choose **Open**, or allow it in System
-Settings → Privacy & Security.
+Both apps bundle their runtime and use a separate profile. Choose **配置模型**
+to connect a model. For browsing, choose **Yours → 安装浏览器组件…**.
+Closing the window keeps Yours running in the background.
+
+**Windows.** This preview is unsigned. Click the system tray icon to reopen
+Yours, or right-click and choose **退出 Yours** to quit. Scripted watches
+require Git for Windows. Python feed scripts require Python 3 on PATH.
+
+**Mac.** This preview is ad-hoc signed and has not been notarized by Apple.
+On first launch, right-click the app and choose **Open**, or allow it in
+System Settings → Privacy & Security. Press `⌘Q` to quit.
 
 <details>
 <summary>Build the desktop app yourself</summary>

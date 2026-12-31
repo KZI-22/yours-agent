@@ -63,12 +63,16 @@ npm run auth -- login openai-codex
 
 ## 桌面预览版
 
-**Windows x64** 按下方步骤构建 ZIP，完整解压后双击 `Yours.exe`。预览版尚未签名。关闭窗口后应用会留在系统托盘，单击图标可恢复窗口，右键选择「退出 Yours」可完全退出。需要操作网页时，选择「Yours → 安装浏览器组件…」。脚本监控需要 Git for Windows，运行信息流中的 Python 脚本需要将 Python 3 加入 PATH。
+| 平台 | [v0.1.1 下载](https://github.com/KZI-22/yours-agent/releases/tag/v0.1.1) | 使用方法 |
+| --- | --- | --- |
+| Windows x64 | [Yours-0.1.1-win32-x64.zip](https://github.com/KZI-22/yours-agent/releases/download/v0.1.1/Yours-0.1.1-win32-x64.zip) | 完整解压 ZIP 后双击 `Yours.exe`。 |
+| macOS（Apple 芯片） | [Yours-0.1.1-arm64.dmg](https://github.com/KZI-22/yours-agent/releases/download/v0.1.1/Yours-0.1.1-arm64.dmg) | 打开 DMG，将 Yours 拖入「应用程序」。 |
 
-在搭载 Apple 芯片的 Mac 上，从
-[Mac 预览版](https://github.com/KZI-22/yours-agent/releases/tag/v0.1.1) 下载
-[Yours-0.1.1-arm64.dmg](https://github.com/KZI-22/yours-agent/releases/download/v0.1.1/Yours-0.1.1-arm64.dmg)，
-打开后将 Yours 拖入「应用程序」。桌面版内置运行环境，使用独立的用户数据目录。关闭窗口后，Yours 会留在菜单栏中继续运行。按 `⌘Q` 可完全退出。需要操作网页时，选择「Yours → 安装浏览器组件…」。预览版使用临时签名（ad hoc），尚未通过 Apple 公证：首次打开请右键点击应用选择「打开」，或在系统设置 → 隐私与安全性中允许。
+桌面版内置运行环境，使用独立的用户数据目录。首次打开时选择「配置模型」连接模型。需要操作网页时，选择「Yours → 安装浏览器组件…」。关闭窗口后，Yours 会继续在后台运行。
+
+**Windows** 预览版尚未签名。单击系统托盘图标可恢复窗口，右键选择「退出 Yours」可完全退出。脚本监控需要 Git for Windows，运行信息流中的 Python 脚本需要将 Python 3 加入 PATH。
+
+**Mac** 预览版使用临时签名（ad hoc），尚未通过 Apple 公证。首次打开请右键点击应用选择「打开」，或在系统设置 → 隐私与安全性中允许。按 `⌘Q` 可完全退出。
 
 <details>
 <summary>自己构建桌面应用</summary>
